@@ -11,6 +11,7 @@ from typing import Any
 from urllib.parse import quote
 
 import streamlit as st
+import streamlit.components.v1 as components
 
 THEME_SESSION_KEY = "ro_theme_mode"
 
@@ -1151,6 +1152,60 @@ def apply_custom_styles(mode: str | None = None) -> None:
     """Inject the Formi-inspired CSS for the active theme."""
     resolved = mode if mode in THEME_TOKENS else get_theme_mode()
     st.markdown(_build_css(resolved), unsafe_allow_html=True)
+
+
+def inject_pwa_head() -> None:
+    """Inject PWA manifest, meta tags, and service worker registration into the parent document."""
+    t = get_theme_tokens()
+    theme_color = t["accent"] if t["mode"] == "light" else t["bg"]
+    pwa_script = f"""
+    <script>
+    (function() {{
+        try {{
+            const doc = window.parent.document;
+            const head = doc.head;
+            if (!head) return;
+
+            const ensureLink = (rel, href, attrs) => {{
+                let el = head.querySelector(`link[rel="${{rel}}"]`);
+                if (!el) {{
+                    el = doc.createElement('link');
+                    el.rel = rel;
+                    head.appendChild(el);
+                }}
+                el.href = href;
+                if (attrs) {{
+                    Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+                }}
+            }};
+
+            const ensureMeta = (name, content) => {{
+                let el = head.querySelector(`meta[name="${{name}}"]`);
+                if (!el) {{
+                    el = doc.createElement('meta');
+                    el.name = name;
+                    head.appendChild(el);
+                }}
+                el.content = content;
+            }};
+
+            ensureLink('manifest', '/app/static/manifest.json');
+            ensureLink('apple-touch-icon', '/app/static/apple-touch-icon.png', {{ sizes: '180x180' }});
+            ensureMeta('theme-color', '{theme_color}');
+            ensureMeta('apple-mobile-web-app-capable', 'yes');
+            ensureMeta('mobile-web-app-capable', 'yes');
+            ensureMeta('apple-mobile-web-app-status-bar-style', 'default');
+            ensureMeta('apple-mobile-web-app-title', 'RescueOps');
+
+            if ('serviceWorker' in window.parent.navigator && !window.parent.__roSwRegistered) {{
+                window.parent.__roSwRegistered = true;
+                window.parent.navigator.serviceWorker.register('/app/static/sw.js').catch(() => {{}});
+            }}
+        }} catch (e) {{}}
+    }})();
+    </script>
+    """
+    components.html(pwa_script, height=0, width=0)
 
 
 def _build_kpi_card_html(

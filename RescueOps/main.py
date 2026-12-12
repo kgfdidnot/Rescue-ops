@@ -24,7 +24,13 @@ from pages import (
 )
 from services.emergency_service import EmergencyService
 from services.resource_service import ResourceService
-from utils.styles import apply_custom_styles, get_svg_icon, get_theme_mode, set_theme_mode
+from utils.styles import (
+    apply_custom_styles,
+    get_svg_icon,
+    get_theme_mode,
+    inject_pwa_head,
+    set_theme_mode,
+)
 
 st.set_page_config(
     page_title="RescueOps — Emergency Unit Dashboard",
@@ -138,6 +144,7 @@ def main() -> None:
         )
 
     apply_custom_styles()
+    inject_pwa_head()
     PAGES[selected_page](db)
 
 
